@@ -1,14 +1,166 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<title>Towerbound: The Ascendant</title>
-<meta name="claude:search" content="Towerbound: The Ascendant, a playable top-down pixel-art fantasy action RPG that runs in the browser. This build has the town of Havenreach and the first tower floor, Emerald Wilds, ending in the Thornbound Guardian boss fight. Includes combat, loot, crafting, quests, skills, a map and saving.">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Towerbound">
-<script>try{window.__gl0=!!document.createElement('canvas').getContext('webgl2')}catch(e){}</script><style>html,body{margin:0;height:100%;background:#0a0e0b}#boot{position:fixed;inset:0;z-index:250;background:#0a0e0b;color:#e3bd6c;font:600 20px/1.4 Georgia,serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:20px}#boot b{font-size:40px;letter-spacing:.04em;color:#f4e6b8}#boot i{display:block;width:240px;height:8px;border:2px solid #a8803a;background:#1a120b}#boot u{display:block;height:100%;width:0;background:#e3bd6c}</style>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#06110c" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="description" content="Towerbound: a polished top-down 2D action climb. Begin in Havenreach, cut through the Emerald Wilds, and face the Thornbound Guardian." />
+  <title>Towerbound</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%2306110c'/%3E%3Cpath fill='%23e6c36a' d='M30 6h4v52h-4z'/%3E%3Cpath fill='%234fd68a' d='M18 48h28l-4 8H22z'/%3E%3Ccircle cx='32' cy='20' r='4' fill='%23ffb454'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/main.css" />
 </head>
 <body>
-<div id="boot"><b>Towerbound</b><span id="bt">Loading</span><i><u id="bp"></u></i></div>
-<script>(async()=>{const t=document.getElementById('bt'),p=document.getElementById('bp'),N=28091797;for(let k=0;k<3;k++){try{const r=await fetch('game.js?v=449b2d4fb0');if(!r.ok||!r.body)throw 0;const d=r.body.getReader(),L=[];let n=0;for(;;){const q=await d.read();if(q.done)break;L.push(q.value);n+=q.value.length;p.style.width=Math.min(100,n/N*100)+'%';t.textContent='Loading '+Math.min(100,Math.round(n/N*100))+'%'}t.textContent='Waking the Tower';const s=document.createElement('script');s.src=URL.createObjectURL(new Blob(L,{type:'text/javascript'}));document.body.append(s);return}catch(e){t.textContent='The connection dropped. Trying again.';await new Promise(f=>setTimeout(f,1500))}}t.textContent='Could not load the game. Refresh the page to try again.'})()</script>
+  <div id="app">
+    <canvas id="game" aria-label="Towerbound game canvas"></canvas>
+
+    <div id="fx-vignette" aria-hidden="true"></div>
+    <div id="fx-flash" aria-hidden="true"></div>
+
+    <div id="hud" class="hidden" aria-live="polite">
+      <div class="hud-top">
+        <div class="hud-identity">
+          <div class="hud-name" id="hud-name">Ascendant</div>
+          <div class="hud-meta"><span id="hud-class">The Guard</span> · Floor 1</div>
+        </div>
+        <div class="hud-objective" id="hud-objective">Speak with Warden Ysolde</div>
+      </div>
+      <div class="hud-bars">
+        <div class="bar hp"><i id="bar-hp"></i><span id="txt-hp">100 / 100</span></div>
+        <div class="bar sta"><i id="bar-sta"></i><span id="txt-sta">100 / 100</span></div>
+      </div>
+      <div class="hud-side">
+        <div class="pill" id="hud-gold">◈ 0</div>
+        <div class="pill" id="hud-kills">⚔ 0</div>
+        <button class="icon-btn" id="btn-pause" type="button" aria-label="Pause">❚❚</button>
+      </div>
+      <div class="skill-row" id="skill-row">
+        <div class="skill ready" data-skill="attack"><b>LMB</b><span>Strike</span></div>
+        <div class="skill ready" data-skill="roll"><b>SPC</b><span>Roll</span></div>
+        <div class="skill ready" data-skill="burst"><b>Q</b><span>Burst</span></div>
+        <div class="skill ready" data-skill="heal"><b>E</b><span>Salve</span></div>
+      </div>
+    </div>
+
+    <div id="touch" class="hidden" aria-hidden="true">
+      <div id="stick" class="stick"><div id="stick-knob"></div></div>
+      <div class="touch-actions">
+        <button type="button" data-act="heal">Salve</button>
+        <button type="button" data-act="burst">Burst</button>
+        <button type="button" class="big" data-act="attack">Strike</button>
+        <button type="button" data-act="roll">Roll</button>
+      </div>
+    </div>
+
+    <div id="screens">
+      <section id="screen-boot" class="screen active">
+        <div class="boot-mark">Towerbound</div>
+        <div class="boot-bar"><i id="boot-fill"></i></div>
+        <p id="boot-text">Kindling the climb…</p>
+      </section>
+
+      <section id="screen-title" class="screen">
+        <canvas id="title-bg" aria-hidden="true"></canvas>
+        <div class="title-shade"></div>
+        <div class="title-brand">
+          <p class="eyebrow">Floor One · The Emerald Climb</p>
+          <h1 data-text="Towerbound">Towerbound</h1>
+          <p class="tagline">Rise through thorn and lantern-light. The first gate waits in Havenreach.</p>
+        </div>
+        <div class="title-actions">
+          <button class="btn primary" data-nav="menu">Enter the Tower</button>
+          <button class="btn ghost" data-nav="legacy">Legacy build</button>
+        </div>
+        <div class="title-hint">WASD move · Mouse aim · Space roll · Esc pause</div>
+      </section>
+
+      <section id="screen-menu" class="screen">
+        <div class="panel menu-panel">
+          <div class="panel-kicker">Main Gate</div>
+          <h2>Towerbound</h2>
+          <p class="panel-copy">A top-down climb through Havenreach and the Emerald Wilds. Cut a path to the Thornbound Guardian.</p>
+          <div class="stack">
+            <button class="btn primary" data-nav="class">Begin Ascent</button>
+            <button class="btn" id="btn-continue" data-nav="continue" disabled>Continue</button>
+            <button class="btn" data-nav="settings">Settings</button>
+            <button class="btn ghost" data-nav="title">Back</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="screen-class" class="screen">
+        <div class="panel wide">
+          <div class="panel-kicker">Choose your first cut</div>
+          <h2>Who climbs?</h2>
+          <div class="class-grid" id="class-grid"></div>
+          <div class="row-actions">
+            <button class="btn ghost" data-nav="menu">Back</button>
+            <button class="btn primary" id="btn-start" disabled>Enter Havenreach</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="screen-settings" class="screen">
+        <div class="panel">
+          <div class="panel-kicker">Settings</div>
+          <h2>Sound & Feel</h2>
+          <label class="toggle"><input type="checkbox" id="set-sound" checked /><span>Sound enabled</span></label>
+          <label class="slider"><span>Master</span><input type="range" id="set-master" min="0" max="1" step="0.05" value="0.8" /></label>
+          <label class="slider"><span>Music</span><input type="range" id="set-music" min="0" max="1" step="0.05" value="0.55" /></label>
+          <label class="slider"><span>Effects</span><input type="range" id="set-sfx" min="0" max="1" step="0.05" value="0.85" /></label>
+          <label class="toggle"><input type="checkbox" id="set-shake" checked /><span>Screen shake</span></label>
+          <label class="toggle"><input type="checkbox" id="set-reduce" /><span>Reduce particles</span></label>
+          <div class="row-actions">
+            <button class="btn primary" data-nav="back-settings">Done</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="screen-pause" class="screen dim">
+        <div class="panel">
+          <div class="panel-kicker">Held breath</div>
+          <h2>Paused</h2>
+          <div class="stack">
+            <button class="btn primary" data-nav="resume">Resume</button>
+            <button class="btn" data-nav="settings">Settings</button>
+            <button class="btn" data-nav="menu-quit">Return to Gate</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="screen-dead" class="screen dim">
+        <div class="panel">
+          <div class="panel-kicker">Fallen</div>
+          <h2>The climb ends here</h2>
+          <p class="panel-copy" id="dead-summary">You were claimed by the Wilds.</p>
+          <div class="results" id="dead-stats"></div>
+          <div class="stack">
+            <button class="btn primary" data-nav="retry">Rise Again</button>
+            <button class="btn ghost" data-nav="menu-quit">Main Gate</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="screen-win" class="screen dim">
+        <div class="panel">
+          <div class="panel-kicker">Floor One Cleared</div>
+          <h2>The Guardian Sleeps</h2>
+          <p class="panel-copy">Behind the dais, the great door stirs. The next climb waits — for now, Havenreach remembers your name.</p>
+          <div class="results" id="win-stats"></div>
+          <div class="stack">
+            <button class="btn primary" data-nav="retry">Climb Again</button>
+            <button class="btn ghost" data-nav="menu-quit">Main Gate</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div id="toast" aria-live="polite"></div>
+  </div>
+  <script type="module" src="js/main.js"></script>
 </body>
 </html>
