@@ -57,18 +57,18 @@ export function createWorld(zoneId, seed = 42) {
       else decor.push({ kind: "bush", x: x * TILE + 24, y: y * TILE + 24 });
     }
     npcs.push(
-      { id: "ysolde", name: "Warden Ysolde", x: 20 * TILE + 24, y: 11 * TILE + 24, color: "#e6c36a", lines: [
-        "Havenreach is this floor's safe zone. Past the north gate it is all Emerald Wilds.",
-        "Learn how the first floor fights. The Thornbound Guardian waits behind the doors of root and thorn.",
-        "Take the north gate when you are ready. The tower remembers those who climb.",
+      { id: "hale", name: "Guildmaster Hale", x: 20 * TILE + 24, y: 11 * TILE + 24, color: "#e6c36a", lines: [
+        "The Lamp and the Ladder begins here. Havenreach is safe. The north gate is not.",
+        "Into the Green: thin the Moss Slimes, break Goblin Skirmishers, and kindle the Meadow Shrine.",
+        "When the meadow remembers light again, the Guardian Doors will loosen.",
       ]},
-      { id: "smith", name: "Hearth-Smith Bren", x: 15 * TILE + 24, y: 14 * TILE + 24, color: "#ff9a6a", lines: [
-        "West of the plaza I keep the star-forge warm. For you: a reminder — roll through the bite, then answer.",
-        "Your steel is enough for the Wilds. Bring me trophies later.",
+      { id: "ottoline", name: "Dame Ottoline", x: 15 * TILE + 24, y: 14 * TILE + 24, color: "#ff9a6a", lines: [
+        "Armor for climbers, priced for climbers who come back. Roll the bite, then answer it.",
+        "Your first steel is enough for the Starting Meadow. Bring me better stories later.",
       ]},
-      { id: "inn", name: "Innkeep Mara", x: 25 * TILE + 24, y: 14 * TILE + 24, color: "#9fd0ff", lines: [
-        "Beds south of here if the Wilds spit you out. Salves restock at the shrine.",
-        "Don't poke the moving hills. They remember maps better than cartographers.",
+      { id: "archivist", name: "The Archivist", x: 25 * TILE + 24, y: 14 * TILE + 24, color: "#9fd0ff", lines: [
+        "Seventeen floors are open in the ledger. Your page begins with Havenreach.",
+        "I keep names. The Wilds keep teeth. Prefer my shelves.",
       ]},
     );
     triggers.push({ id: "gate", x: 19.2 * TILE, y: 0.2 * TILE, w: 2.6 * TILE, h: 2.2 * TILE, to: "wilds" });
@@ -115,10 +115,28 @@ export function createWorld(zoneId, seed = 42) {
     }
     decor.push({ kind: "ruin", x: 32 * TILE + 24, y: 7 * TILE + 24 });
     decor.push({ kind: "rootgate", x: 32 * TILE + 24, y: 5 * TILE + 10 });
+    decor.push({ kind: "meadowshrine", x: 32 * TILE + 24, y: 22 * TILE + 24, lit: false });
 
-    // enemies
-    const kinds = ["slime", "wolf", "briar", "boar"];
-    for (let i = 0; i < 28; i++) {
+    // Starting Meadow packs — match the original Floor 1 hunt
+    for (let i = 0; i < 14; i++) {
+      let x, y, ok = false;
+      for (let t = 0; t < 40; t++) {
+        x = rng.range(8, w - 8) * TILE;
+        y = rng.range(24, h - 6) * TILE;
+        if (!blockedWorld(tiles, w, h, x, y, 14)) { ok = true; break; }
+      }
+      if (ok) spawns.push({ kind: "slime", x, y, elite: rng.chance(0.08) });
+    }
+    for (let i = 0; i < 8; i++) {
+      let x, y, ok = false;
+      for (let t = 0; t < 40; t++) {
+        x = rng.range(6, w - 6) * TILE;
+        y = rng.range(10, 28) * TILE;
+        if (!blockedWorld(tiles, w, h, x, y, 14)) { ok = true; break; }
+      }
+      if (ok) spawns.push({ kind: "goblin", x, y, elite: rng.chance(0.1) });
+    }
+    for (let i = 0; i < 10; i++) {
       let x, y, ok = false;
       for (let t = 0; t < 40; t++) {
         x = rng.range(3, w - 3) * TILE;
@@ -126,7 +144,7 @@ export function createWorld(zoneId, seed = 42) {
         if (!blockedWorld(tiles, w, h, x, y, 14)) { ok = true; break; }
       }
       if (!ok) continue;
-      spawns.push({ kind: rng.pick(kinds), x, y, elite: rng.chance(0.12) });
+      spawns.push({ kind: rng.pick(["wolf", "briar", "boar"]), x, y, elite: rng.chance(0.12) });
     }
     // a couple chests
     for (let i = 0; i < 4; i++) {

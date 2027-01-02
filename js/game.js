@@ -138,13 +138,35 @@ export class Game {
   objectiveText() {
     const q = this.player.quest;
     if (this.zoneId === "haven") {
-      return q.ysolde ? "Take the north gate into the Emerald Wilds." : "Speak with Warden Ysolde in the plaza.";
+      return q.hale
+        ? "North gate: begin Into the Green."
+        : "Speak with Guildmaster Hale — The Lamp and the Ladder.";
     }
     if (this.zoneId === "wilds") {
       if (q.doorOpen) return "The Guardian Doors are open — climb north.";
-      return `Slay wilds beasts (${this.player.kills}/${q.killsNeeded}) and push north.`;
+      const slime = `${q.slimes || 0}/${q.slimeNeed}`;
+      const gob = `${q.goblins || 0}/${q.goblinNeed}`;
+      const shrine = q.shrine ? "Shrine lit" : "Kindle the Meadow Shrine";
+      return `Into the Green · Slimes ${slime} · Goblins ${gob} · ${shrine}`;
     }
     return "Defeat the Thornbound Guardian.";
+  }
+
+  questReady(q = this.player?.quest) {
+    if (!q) return false;
+    return (q.slimes || 0) >= q.slimeNeed
+      && (q.goblins || 0) >= q.goblinNeed
+      && !!q.shrine;
+  }
+
+  refreshQuestGate() {
+    const q = this.player.quest;
+    if (!q.doorOpen && this.questReady(q)) {
+      q.doorOpen = true;
+      this.toast("The Meadow remembers light. The Guardian Doors loosen.");
+      this.audio.noise("confirm");
+    }
+    this.ui.setObjective(this.objectiveText());
   }
 
   pause() {
@@ -231,6 +253,24 @@ export class Game {
       }
     }
 
+    // Meadow shrine kindle
+    if (this.zoneId === "wilds") {
+      const shrine = this.world.decor.find((d) => d.kind === "meadowshrine");
+      if (shrine && !shrine.lit && dist(shrine.x, shrine.y, this.player.x, this.player.y) < 36) {
+        if (this.input.keys.has("KeyE") || this.input.consume("heal") || this.input.touchMode) {
+          if (this._talkCd <= 0) {
+            this._talkCd = 1;
+            shrine.lit = true;
+            this.player.quest.shrine = true;
+            this.audio.noise("heal");
+            this.fx.burst(shrine.x, shrine.y, "#ffb454", 24, 140, 0.6);
+            this.toast("The Meadow Shrine catches. Light climbs the thorns.");
+            this.refreshQuestGate();
+          }
+        }
+      }
+    }
+
     // NPC talk
     this._nearNpc = null;
     for (const n of this.world.npcs) {
@@ -250,7 +290,7 @@ export class Game {
         if (t.requires === "cleared" && !this.player.quest.doorOpen) {
           if (this._talkCd <= 0) {
             this._talkCd = 1.5;
-            this.toast(`Thorns bar the way. Defeat ${this.player.quest.killsNeeded} beasts first.`);
+            this.toast("Thorns bar the way. Finish Into the Green first.");
           }
           continue;
         }
@@ -272,8 +312,8 @@ export class Game {
     this.audio.noise("ui");
     const line = npc.lines[(Math.random() * npc.lines.length) | 0];
     this.toast(`${npc.name}: ${line}`);
-    if (npc.id === "ysolde") {
-      this.player.quest.ysolde = true;
+    if (npc.id === "hale") {
+      this.player.quest.hale = true;
       this.ui.setObjective(this.objectiveText());
     }
   }

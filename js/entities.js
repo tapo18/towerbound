@@ -32,13 +32,23 @@ export function makePlayer(cls, x, y) {
     gold: 0,
     damageDealt: 0,
     time: 0,
-    quest: { ysolde: false, killsNeeded: 12, doorOpen: false, bossDead: false },
+    quest: {
+      hale: false,
+      slimes: 0,
+      goblins: 0,
+      slimeNeed: 8,
+      goblinNeed: 3,
+      shrine: false,
+      doorOpen: false,
+      bossDead: false,
+    },
   };
 }
 
 export function makeEnemy(kind, x, y, elite = false) {
   const defs = {
     slime: { name: "Moss Slime", hp: 36, atk: 8, spd: 55, r: 16, color: "#6ad18a", xp: 1, gold: [2, 6] },
+    goblin: { name: "Goblin Skirmisher", hp: 44, atk: 11, spd: 105, r: 14, color: "#6f9a4a", xp: 2, gold: [4, 9] },
     wolf: { name: "Briar Wolf", hp: 48, atk: 12, spd: 110, r: 15, color: "#8a9aa8", xp: 2, gold: [4, 10] },
     briar: { name: "Thorn Sprite", hp: 30, atk: 10, spd: 95, r: 13, color: "#c6e07a", xp: 2, gold: [3, 8] },
     boar: { name: "Tusk Boar", hp: 70, atk: 14, spd: 85, r: 18, color: "#b08968", xp: 3, gold: [6, 14] },
@@ -199,6 +209,8 @@ function killEnemy(e, src, game) {
   e.dead = true;
   e.hp = 0;
   src.kills += 1;
+  if (e.kind === "slime") src.quest.slimes = Math.min(src.quest.slimeNeed, (src.quest.slimes || 0) + 1);
+  if (e.kind === "goblin") src.quest.goblins = Math.min(src.quest.goblinNeed, (src.quest.goblins || 0) + 1);
   const gold = ((Math.random() * (e.gold[1] - e.gold[0])) + e.gold[0]) | 0;
   src.gold += gold;
   game.audio.noise(e.boss ? "win" : "pickup");
@@ -209,10 +221,7 @@ function killEnemy(e, src, game) {
     src.quest.bossDead = true;
     game.onBossDefeated();
   }
-  if (src.kills >= src.quest.killsNeeded) {
-    src.quest.doorOpen = true;
-    game.toast("The Guardian Doors loosen their thorns.");
-  }
+  game.refreshQuestGate();
 }
 
 export function hurtPlayer(p, dmg, game) {
@@ -244,7 +253,7 @@ export function updateEnemy(e, dt, player, world, game) {
   if (d < 280) {
     const a = ang(e.x, e.y, player.x, player.y);
     e.facing = a;
-    if (e.kind === "wolf" || e.kind === "boar") {
+    if (e.kind === "wolf" || e.kind === "boar" || e.kind === "goblin") {
       if (e.state === "idle" && e.timer <= 0) {
         e.state = "chase";
         e.timer = rand(0.8, 1.4);

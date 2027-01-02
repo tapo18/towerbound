@@ -102,6 +102,21 @@ function drawDecor(ctx, d, x, y, z, time) {
     ctx.lineTo(x + 22 * z, y + 8 * z);
     ctx.lineTo(x + 3 * z, y + 18 * z);
     ctx.fill();
+  } else if (d.kind === "meadowshrine") {
+    softGlow(ctx, x, y, (d.lit ? 70 : 36) * z, d.lit ? "rgba(255,180,80,0.35)" : "rgba(120,160,200,0.15)");
+    ctx.fillStyle = "#cfd9e2";
+    ctx.fillRect(x - 12 * z, y - 6 * z, 24 * z, 14 * z);
+    ctx.fillStyle = d.lit ? "#ffb454" : "#7ec8ff";
+    ellipse(ctx, x, y - 16 * z, 9 * z, 11 * z);
+    if (d.lit) {
+      ctx.fillStyle = "rgba(255,220,140,0.85)";
+      for (let i = 0; i < 5; i++) {
+        const a = time * 2 + i;
+        ctx.beginPath();
+        ctx.arc(x + Math.cos(a) * 18 * z, y - 16 * z + Math.sin(a * 1.3) * 10 * z, 2 * z, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
   } else if (d.kind === "house") {
     ctx.fillStyle = "#2a221c";
     ctx.fillRect(x - 22 * z, y - 10 * z, 44 * z, 28 * z);
@@ -261,6 +276,19 @@ export function drawEntity(ctx, e, camera, time) {
     ctx.fillStyle = flash ? "#fff" : "#243038";
     ctx.beginPath();
     ctx.moveTo(4 * z, -8 * z); ctx.lineTo(0, -16 * z); ctx.lineTo(8 * z, -10 * z); ctx.fill();
+  } else if (e.kind === "goblin") {
+    ellipse(ctx, 0, 2 * z, e.r * 0.9 * z, e.r * 0.85 * z);
+    ctx.fillStyle = flash ? "#fff" : "#8fbf5a";
+    ellipse(ctx, 8 * z, -6 * z, 8 * z, 7 * z);
+    ctx.fillStyle = flash ? "#fff" : "#3a5a28";
+    ctx.beginPath();
+    ctx.moveTo(2 * z, -12 * z); ctx.lineTo(-2 * z, -20 * z); ctx.lineTo(6 * z, -14 * z); ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(12 * z, -12 * z); ctx.lineTo(18 * z, -20 * z); ctx.lineTo(10 * z, -14 * z); ctx.fill();
+    ctx.strokeStyle = "#d8c28a";
+    ctx.lineWidth = 2.5 * z;
+    ctx.beginPath();
+    ctx.moveTo(10 * z, 2 * z); ctx.lineTo(24 * z, -6 * z); ctx.stroke();
   } else if (e.kind === "briar") {
     ellipse(ctx, 0, 0, e.r * z, e.r * z);
     ctx.strokeStyle = flash ? "#fff" : "#e7f5a8";

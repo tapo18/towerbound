@@ -36,7 +36,7 @@ export const ZONES = {
     w: 42,
     h: 28,
     music: "title",
-    objective: "Speak with Warden Ysolde, then take the north gate.",
+    objective: "Speak with Guildmaster Hale, then take the north gate.",
   },
   wilds: {
     id: "wilds",
@@ -44,7 +44,7 @@ export const ZONES = {
     w: 64,
     h: 48,
     music: "battle",
-    objective: "Clear the Wilds and find the Guardian Doors.",
+    objective: "Into the Green — clear the meadow hunt and kindle the shrine.",
   },
   boss: {
     id: "boss",
